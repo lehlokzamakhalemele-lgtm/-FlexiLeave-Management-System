@@ -1,0 +1,59 @@
+name: Build and deploy FlexiLeave to Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Build FlexiLeave
+        run: dotnet build LeaveManagement.csproj --configuration Release
+
+      - name: Publish FlexiLeave
+        run: dotnet publish LeaveManagement.csproj --configuration Release --output ./publish
+
+      - name: Upload application
+        uses: actions/upload-artifact@v4
+        with:
+          name: flexileave-app
+          path: ./publish
+
+  deploy:
+    runs-on: windows-latest
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download application
+        uses: actions/download-artifact@v4
+        with:
+          name: flexileave-app
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: flexileave-lehlohonolo
+          package: .
