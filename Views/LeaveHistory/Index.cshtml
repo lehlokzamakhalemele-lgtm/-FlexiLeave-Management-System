@@ -1,0 +1,193 @@
+@{
+    Layout = null;
+    var leaves = ViewBag.Leaves as IEnumerable<Google.Cloud.Firestore.DocumentSnapshot>;
+}
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Leave History</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Header section */
+        .header {
+            display: flex;
+            align-items: center;
+            background-color: #e8e8e8;
+            border-bottom: 1px solid #dcdcdc;
+            padding: 15px 25px;
+        }
+
+        .back-button {
+            width: 30px;
+            height: 30px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .back-button svg {
+                width: 24px;
+                height: 24px;
+            }
+
+        .header h1 {
+            font-size: 22px;
+            color: #333;
+            margin: 0;
+        }
+
+        /* Page content */
+        .content {
+            padding: 40px;
+        }
+
+        .card {
+            background-color: lightgrey;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            background-color: #888;
+            color: #333;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+            color: #333;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* Status colors */
+        .status-pending {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .status-accepted {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-rejected {
+            color: red;
+            font-weight: bold;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #777;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header with back arrow -->
+    <div class="header">
+        <button class="back-button" onclick="window.history.back()">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"   />
+            </svg>
+
+        </button>
+        <h1>Leave History</h1>
+    </div>
+
+    <!-- Main content -->
+    <div class="content">
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee Number</th>
+                        <th>Employee Name</th>
+                        <th>Amount Of Days</th>
+                        <th>Type of Leave</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (leaves != null && leaves.Any())
+                    {
+                        foreach (var doc in leaves)
+                        {
+                            if (doc.Exists)
+                            {
+                                var data = doc.ToDictionary();
+                                var status = SafeGetValue(data, "status", "Pending").ToLower();
+                                var statusClass = status switch
+                                {
+                                    "accepted" => "status-accepted",
+                                    "rejected" => "status-rejected",
+                                    _ => "status-pending"
+                                };
+                                <tr>
+                                    <td>@SafeGetValue(data, "employeeId")</td>
+                                    <td>@SafeGetValue(data, "employeeName")</td>
+                                    <td>@SafeGetValue(data, "totalDays")</td>
+                                    <td>@SafeGetValue(data, "leaveType")</td>
+                                    <td class="@statusClass">@SafeGetValue(data, "status")</td>
+                                </tr>
+                            }
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="no-data">
+                                No leave history records found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
+
+@functions {
+    private string SafeGetValue(Dictionary<string, object> data, string fieldName, string defaultValue = "N/A")
+    {
+        try
+        {
+            if (data != null && data.ContainsKey(fieldName) && data[fieldName] != null)
+            {
+                return data[fieldName].ToString();
+            }
+            return defaultValue;
+        }
+        catch
+        {
+            return "Error";
+        }
+    }
+}
+v

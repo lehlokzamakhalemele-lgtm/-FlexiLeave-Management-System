@@ -1,0 +1,185 @@
+@{
+    Layout = null;
+    var request = ViewBag.LeaveRequest as Dictionary<string, object>;
+    var requestId = ViewBag.RequestId as string;
+
+    // Helper function to safely get values
+    string GetValue(string key, string defaultValue = "N/A")
+    {
+        return (request != null && request.ContainsKey(key) && request[key] != null)
+            ? request[key].ToString()
+            : defaultValue;
+    }
+
+    // Helper to combine first and last name
+    string GetFullName()
+    {
+        var firstName = GetValue("firstName", "");
+        var lastName = GetValue("lastName", "");
+
+        if (!string.IsNullOrEmpty(firstName) && !string.IsNullOrEmpty(lastName))
+            return $"{firstName} {lastName}";
+        else if (!string.IsNullOrEmpty(firstName))
+            return firstName;
+        else if (!string.IsNullOrEmpty(lastName))
+            return lastName;
+        else
+            return GetValue("employeeName", "Employee Name");
+    }
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Leave Request Details - FlexiLeave</title>
+    <link rel="stylesheet" href="~/css/request.css" />
+</head>
+<body>
+    <div class="header">
+        <button class="back-button" onclick="window.history.back()">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </button>
+        <h1 class="header-title">Leave Request Details</h1>
+    </div>
+
+    <div class="request-card">
+        <!-- Profile Section -->
+        <div class="profile-section">
+             <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop" 
+                  alt="Employee Photo" class="profile-image"> 
+                 
+            <h2 class="employee-name">@GetFullName()</h2>
+            <p class="employee-position">@GetValue("position", "Employee")</p>
+        </div>
+
+        <!-- Form Grid with Dynamic Data -->
+        <div class="form-grid">
+            <!-- Start Date -->
+            <div class="form-group">
+                <label class="form-label">Start Date</label>
+                <input type="text" class="form-input" value="@GetValue("fromDate")" disabled>
+            </div>
+
+            <!-- End Date -->
+            <div class="form-group">
+                <label class="form-label">End Date</label>
+                <input type="text" class="form-input" value="@GetValue("toDate")" disabled>
+            </div>
+
+            <!-- Type Of Leave -->
+            <div class="form-group">
+                <label class="form-label">Type Of Leave</label>
+                <input type="text" class="form-input" value="@GetValue("leaveType")" disabled>
+            </div>
+
+            <!-- Amount of Days -->
+            <div class="form-group">
+                <label class="form-label">Amount Of Days</label>
+                <input type="text" class="form-input" value="@GetValue("totalDays") days" disabled>
+            </div>
+
+            <!-- Employee Number -->
+            <div class="form-group">
+                <label class="form-label">Employee Number</label>
+                <input type="text" class="form-input" value="@GetValue("employeeId")" disabled>
+            </div>
+
+            <!-- Status -->
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <input type="text" class="form-input" value="@GetValue("status", "Pending")" disabled>
+            </div>
+
+            <!-- Reason -->
+            <div class="form-group full-width">
+                <label class="form-label">Reason</label>
+                <textarea class="form-input" style="height: 80px; resize: vertical;" disabled>@GetValue("reason", "No reason provided")</textarea>
+            </div>
+
+            <!-- Feedback Section (Only for HOD when status is pending) -->
+            @if (ViewBag.Role?.ToString().Equals("HOD", StringComparison.OrdinalIgnoreCase) == true && GetValue("status").ToLower() == "pending")
+            {
+                <div class="form-group full-width" id="feedbackSection">
+                    <label class="form-label">Feedback (Optional)</label>
+                    <textarea class="form-input" name="feedback" id="feedback"
+                              placeholder="Add any feedback or comments for the employee..."
+                              style="height: 80px; resize: vertical;"></textarea>
+                </div>
+            }
+
+        </div>
+
+        <!-- Action Buttons -->
+        @{
+            var currentStatus = GetValue("status").ToLower();
+        }
+        @if (currentStatus == "pending")
+        {
+            <div class="action-buttons">
+                <!-- Debug info -->
+                @* <div style="background: #f0f0f0; padding: 10px; margin-bottom: 10px; border-radius: 5px;"> *@
+                @*     <small>Debug: RequestId=@requestId, Role=@ViewBag.Role</small> *@
+                @* </div> *@
+
+                <!-- Use separate forms for each button -->
+                <!-- Approve Form -->
+                <form method="post" action="/Dashboard/Update" style="display: inline;" id="approveForm">
+                    <input type="hidden" name="id" value="@requestId" />
+                    <input type="hidden" name="status" value="approved" />
+                    <input type="hidden" name="feedback" id="approveFeedback" />
+                    <button type="submit" class="btn btn-approve"
+                            onclick="return prepareForm('Are you sure you want to approve this leave request?')">
+                        Approve
+                    </button>
+                </form>
+
+                <!-- Reject Form -->
+                <form method="post" action="/Dashboard/Update" style="display: inline;" id="rejectForm">
+                    <input type="hidden" name="id" value="@requestId" />
+                    <input type="hidden" name="status" value="rejected" />
+                    <input type="hidden" name="feedback" id="rejectFeedback" />
+                    <button type="submit" class="btn btn-reject"
+                            onclick="return prepareForm('Are you sure you want to reject this leave request?')">
+                        Reject
+                    </button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="action-buttons">
+                <p style="color: #666; font-style: italic;">
+                    This request has already been @GetValue("status").ToLower().
+                </p>
+            </div>
+        }
+        @* <div style="display: none;"> *@
+        @*     <p>Request ID: @requestId</p> *@
+        @*     <p>Role: @ViewBag.Role</p> *@
+        @*     <p>Status: @GetValue("status")</p> *@
+        @* </div> *@
+    </div>
+    
+    
+
+    <script>
+        function downloadFile(url) {
+            window.open(url, '_blank');
+        }
+
+        function prepareForm(action, confirmationMessage) {
+            // Get the feedback value
+            var feedbackElement = document.getElementById('feedback');
+            var feedbackValue = feedbackElement ? feedbackElement.value : '';
+
+            // Set the feedback value in the appropriate hidden field
+            document.getElementById(action + 'Feedback').value = feedbackValue;
+
+            // Show confirmation dialog
+            return confirm(confirmationMessage);
+        }
+    </script>
+</body>
+</html>

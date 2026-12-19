@@ -1,0 +1,27 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio files
+.vs/
+*.user
+*.suo
+
+# Visual Studio Code
+.vscode/
+
+# Firebase credentials
+firebase-service-account.json
+**/firebase-service-account.json
+
+# Local configuration and secrets
+appsettings.json
+appsettings.Development.json
+
+# Environment files
+.env
+.env.*
+
+# Operating system files
+.DS_Store
+Thumbs.db

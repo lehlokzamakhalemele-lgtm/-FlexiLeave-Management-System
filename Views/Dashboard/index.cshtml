@@ -1,0 +1,285 @@
+
+@{
+    Layout = null;
+    var leaves = ViewBag.LeaveRequests as IEnumerable<Google.Cloud.Firestore.DocumentSnapshot>;
+    var list = ViewBag.Leaves as IEnumerable<Google.Cloud.Firestore.DocumentSnapshot>;
+    var successMessage = TempData["SuccessMessage"] as string;
+    var errorMessage = TempData["ErrorMessage"] as string;
+}
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewBag.Role Dashboard</title>
+    <link rel="stylesheet" href="~/css/styles.css" />
+</head>
+<body>
+    
+    <div class="sidebar">
+        <div class="logo-section">
+            <svg class="logo-icon"
+            viewBox="0 0 100 100"
+            xmlns="http://www.w3.org/2000/svg">
+                <!--Calendar-->
+                <rect x="20"
+                y="25"
+                width="50"
+                height="50"
+                rx="4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4" />
+                <line x1="20"
+                y1="35"
+                x2="70"
+                y2="35"
+                stroke="currentColor"
+                stroke-width="4" />
+                <circle cx="35" cy="20" r="3" fill="currentColor" />
+                <circle cx="45" cy="20" r="3" fill="currentColor" />
+                <circle cx="55" cy="20" r="3" fill="currentColor" />
+                <!--Checkmark-->
+                <polyline points="30,50 40,60 60,40"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round" />
+                <!--Clock-->
+                <circle cx="70"
+                cy="70"
+                r="15"
+                fill="#e8e8e8"
+                stroke="currentColor"
+                stroke-width="3" />
+                <line x1="70"
+                y1="70"
+                x2="70"
+                y2="62"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round" />
+                <line x1="70"
+                y1="70"
+                x2="76"
+                y2="70"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round" />
+            </svg>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="/Dashboard/Supervisor" class="nav-item active">
+                <svg class="nav-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                    <rect x="3"
+                    y="3"
+                    width="8"
+                    height="8"
+                    rx="2"
+                    stroke="currentColor"
+                    stroke-width="2" />
+                    <rect x="3"
+                    y="13"
+                    width="8"
+                    height="8"
+                    rx="2"
+                    stroke="currentColor"
+                    stroke-width="2" />
+                    <rect x="13"
+                    y="3"
+                    width="8"
+                    height="8"
+                    rx="2"
+                    stroke="currentColor"
+                    stroke-width="2" />
+                    <rect x="13"
+                    y="13"
+                    width="8"
+                    height="8"
+                    rx="2"
+                    stroke="currentColor"
+                    stroke-width="2" />
+                </svg>
+                <span class="nav-text">Dashboard</span>
+            </a>
+
+            <a href="/LeaveHistory/Index" class="nav-item">
+                <svg class="nav-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12"
+                    cy="12"
+                    r="9"
+                    stroke="currentColor"
+                    stroke-width="2" />
+                    <path d="M12 6V12L16 14"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round" />
+                </svg>
+                <span class="nav-text">History</span>
+            </a>
+
+            <a href="/Auth/Logout" class="nav-item logout">
+                <svg class="nav-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round" />
+                    <path d="M16 17L21 12L16 7"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round" />
+                    <path d="M21 12H9"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+                <span class="nav-text">Logout</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="header" style="display: flex; justify-content: space-between; align-items: center; padding: 20px 15px; margin-bottom: 30px;">
+            <h2 style="margin: 0; font-size: 24px; font-weight: 600; color: #000000;">@ViewBag.Role Dashboard</h2>
+            <h2 style="margin: 0; font-size: 24px; font-weight: 600; color: #000000;">Welcome @ViewBag.Name</h2>
+        </div>
+
+        <div class="content-container">
+            <div class="table-wrapper">
+                @if (ViewBag.Role == "Supervisor")
+                {
+                    <table class="leave-table">
+                        <thead>
+                            <tr>
+                                <th>Employee Number</th>
+                                <th>Employee Name</th>
+                                <th>Amount Of Days</th>
+                                <th>Type of Leave</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (leaves != null)
+                            {
+                                var pendingLeaves = leaves.Where(doc =>
+                                {
+                                    var data = doc.ToDictionary();
+                                    return data.ContainsKey("status") && data["status"]?.ToString()?.ToLower() == "pending";
+                                }).ToList();
+
+                                foreach (var doc in pendingLeaves)
+                                {
+                                    var data = doc.ToDictionary();
+                                    <tr onclick="viewDetails('@doc.Id')" style="cursor: pointer;"
+                                        data-href='@Url.Action("Details", "Dashboard", new { id = doc.Id })'>
+                                        <td>@(data.ContainsKey("employeeId") ? data["employeeId"] : "N/A")</td>
+                                        <td>@(data.ContainsKey("employeeName") ? data["employeeName"] : "N/A")</td>
+                                        <td>@(data.ContainsKey("totalDays") ? data["totalDays"] : "N/A")</td>
+                                        <td>@(data.ContainsKey("leaveType") ? data["leaveType"] : "N/A")</td>
+                                        <td style="color: #FFA600;">
+                                            @(data.ContainsKey("status") ? data["status"] : "N/A")
+                                        </td>
+                                    </tr>
+                                }
+
+                                @if (!pendingLeaves.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; padding: 20px;">
+                                            No pending leave requests found.
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5" style="text-align: center; padding: 20px;">
+                                        No pending leave requests found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else if (ViewBag.Role == "HOD")
+                {
+                    <table class="leave-table">
+                        <thead><tr><th>Employee ID</th><th>Employee Name</th><th>Amount of Days</th><th>Type</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @if (list != null)
+                            {
+                                foreach (var doc in list)
+                                {
+                                    var d = doc.ToDictionary();
+                                    <tr onclick="viewDetails('@doc.Id')" style="cursor: pointer;"
+                                        data-href='@Url.Action("Details", "Dashboard", new { id = doc.Id })'>
+
+                                        <td>@(d.ContainsKey("employeeId") ? d["employeeId"] : "N/A")</td>
+                                        <td>@(d.ContainsKey("employeeName") ? d["employeeName"] : "N/A")</td>
+                                        <td>@(d.ContainsKey("totalDays") ? d["totalDays"] : "N/A")</td>
+                                        <td>@(d.ContainsKey("leaveType") ? d["leaveType"] : "N/A")</td>
+                                        <td style="color: @(d["status"]?.ToString() == "cancelled" ? "red" :
+                                            d["status"]?.ToString() == "pending" ? "#FFA600" : "black");">
+
+                                            @(d.ContainsKey("status") ? d["status"] : "N/A")
+                                            </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 20px;">
+                                        No pending leave requests found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+				}
+            </div>
+        </div>
+    </div>
+    <script>
+        // Auto-hide messages after 5 seconds
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                alert.style.display = 'none';
+            });
+        }, 5000);
+    </script>
+    <script>
+        // function viewDetails(requestId) {
+        //     window.location.href = '/LeaveRequests/Index/' + requestId;
+        // }
+              function viewDetails(requestId) {
+            // Using the data attribute approach
+            var row = event.target.closest('tr');
+            var url = row.getAttribute('data-href');
+            if (url) {
+                window.location.href = url;
+            } else {
+                // Fallback
+                window.location.href = '/Dashboard/Details/' + requestId;
+            }
+        }
+    </script>
+</body>
+</html>
